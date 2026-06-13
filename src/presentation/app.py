@@ -14,22 +14,20 @@ from typing_extensions import TypedDict
 from src.application.use_cases.analyze_history import AnalyzeHistory, ParserPort
 from src.application.use_cases.analyze_accounts import AnalyzeAccounts
 from src.config.logging import configure_logging
-from src.infrastructure.parsers.obsidian_parser import ObsidianParser
-from src.infrastructure.parsers.account_parser import AccountParser
-from src.infrastructure.parsers.legacy_parser import LegacyParser
-from src.infrastructure.parsers.parser_chain import ParserChain
+from src.infrastructure.parsers.hybrid_parser import HybridParser
 
 logger = logging.getLogger(__name__)
 
 # --- Dependency Injection ---
 
 def get_parser() -> ParserPort:
-    """Factory function to create parser instance.
+    """Factory function to create parser instance with hybrid support.
 
-    In production, returns real ObsidianParser.
-    In tests, can be mocked via patching.
+    Uses HybridParser which supports both simple and compound formats:
+    - Simple: M.DD amount (e.g., 6.02 5.64)
+    - Compound: M.DD amount1 + amount2 + ... (e.g., 6.04 4.31 + 0.47 + 0.86)
     """
-    return ObsidianParser()
+    return HybridParser()
 
 
 def get_analyze_use_case() -> AnalyzeHistory:
@@ -190,35 +188,10 @@ async def get_history(year: Optional[int] = None, account: Optional[str] = None)
     try:
         parser.pull()
 
-        # Use AccountParser (supports both account-based and legacy formats)
-        account_parser = AccountParser()
-        text = (parser.vault_path / parser.investment_file).read_text(encoding="utf-8")
-
-        if not account_parser.can_parse(text):
-            raise ValueError("투자.md 파일 형식을 확인하세요 (M.DD 억 형식 또는 계좌별 형식)")
-
-        snapshots = account_parser.parse(text, year or datetime.date.today().year)
-
-        if not snapshots or len(snapshots) == 0:
-            raise ValueError(f"{year or datetime.date.today().year}년 데이터를 찾을 수 없습니다")
-
-        # Get the latest snapshot (most recent date)
-        latest_snapshot = snapshots[-1]
-
-        # Analyze account data
-        analyze_accounts = AnalyzeAccounts()
-        account_data = analyze_accounts.execute(latest_snapshot)
-
-        # Generate account history from all snapshots
-        account_history = _generate_account_history(snapshots)
-
-        # For backward compatibility, also generate history data
+        # Parse with HybridParser (supports both simple and compound formats)
         history = parser.parse(year=year)
         base_result = analyze_use_case.execute(history)
 
-        # Merge account data and history into base result
-        base_result.update(account_data)
-        base_result["account_history"] = account_history
         return base_result
 
     except FileNotFoundError as e:
@@ -228,55 +201,6 @@ async def get_history(year: Optional[int] = None, account: Optional[str] = None)
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Failed to parse investment data: {str(e)}",
         ) from e
-
-
-def _generate_account_history(snapshots: list) -> dict:
-    """스냅샷 리스트에서 계좌별 시계열 데이터 생성 (6월 이후만, 총계좌 제외)"""
-    from collections import defaultdict
-
-    # 6월 이후의 스냅샷만 필터링
-    filtered_snapshots = [s for s in snapshots if s.date.month >= 6]
-
-    if not filtered_snapshots:
-        # 6월 데이터가 없으면 빈 결과 반환
-        return {"dates": [], "series": []}
-
-    # 모든 계좌명 수집 (총계좌 제외)
-    all_accounts = set()
-    for snapshot in filtered_snapshots:
-        for acc in snapshot.accounts:
-            if acc.account_name != "총계좌":  # 총계좌는 제외
-                all_accounts.add(acc.account_name)
-
-    # 날짜별 계좌 데이터 수집
-    account_series = defaultdict(list)
-    dates = []
-
-    for snapshot in filtered_snapshots:
-        date_str = snapshot.date.strftime("%Y-%m-%d")
-        dates.append(date_str)
-
-        # 각 계좌의 금액 수집 (총계좌 제외)
-        account_map = {acc.account_name: acc.total_amount_억 for acc in snapshot.accounts if acc.account_name != "총계좌"}
-        for acc_name in all_accounts:
-            amount = float(account_map.get(acc_name, 0))
-            account_series[acc_name].append(amount)
-
-    # ECharts용 데이터 구조로 변환
-    result = {
-        "dates": dates,
-        "series": []
-    }
-
-    colors = ["#3b82f6", "#10b981", "#8b5cf6", "#f59e0b", "#6b7280"]
-    for i, (acc_name, values) in enumerate(sorted(account_series.items())):
-        result["series"].append({
-            "name": acc_name,
-            "data": values,
-            "color": colors[i % len(colors)]
-        })
-
-    return result
 
 
 @app.get("/api/v1/raw-data")
@@ -456,28 +380,6 @@ async def get_account_data(date: str = Query(..., description="날짜 (YYYY-MM-D
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Failed to load account data: {str(e)}",
-        ) from e
-
-        # Git commit if requested
-        commit_hash = None
-        if commit:
-            commit_hash = parser.commit(
-                f"Update account data for {request.date} ({len(request.accounts)} accounts)"
-            )
-
-        return {
-            "status": "saved",
-            "date": request.date,
-            "account_count": len(request.accounts),
-            "commit": commit_hash
-        }
-
-    except FileNotFoundError as e:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e)) from e
-    except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to save account data: {str(e)}",
         ) from e
 
 

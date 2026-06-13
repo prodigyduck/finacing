@@ -284,9 +284,12 @@ function syncFromStore() {
 watch(() => rawDataStore.records, syncFromStore, { deep: true })
 
 onMounted(async () => {
+  console.log('RawData mounted, loading data...')
+
   try {
     await rawDataStore.fetchRawData(selectedYear.value)
     syncFromStore()
+    console.log('Raw data loaded successfully')
   } catch (e) {
     console.error('Failed to load raw data:', e)
   }
@@ -294,9 +297,12 @@ onMounted(async () => {
   // Load existing account data for today
   try {
     await loadAccountData()
+    console.log('Account data loaded successfully')
   } catch (e) {
     console.error('Failed to load account data:', e)
   }
+
+  console.log('RawData onMounted complete')
 })
 
 async function onYearChange(year: number) {

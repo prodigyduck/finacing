@@ -136,7 +136,7 @@
             </tr>
           </thead>
           <tbody>
-            <tr v-for="(record, idx) in aggregatedData" :key="record.date">
+            <tr v-for="(record, idx) in tableData" :key="record.date">
               <td>{{ formatAggregateDate(record.date) }}</td>
               <td class="text-right font-weight-medium">{{ record.value.toFixed(2) }}</td>
               <td class="text-right" :class="aggregateChangeColor(idx)">
@@ -155,7 +155,7 @@
             @click="showAllDaily = !showAllDaily"
             class="mx-auto"
           >
-            {{ showAllDaily ? '접기' : `더보기 (${historyStore.history.records.length - displayLimit}개 더있음)` }}
+            {{ showAllDaily ? '접기' : `더보기 (${historyStore.history.records.length - displayLimit}개 더보기)` }}
             <v-icon :end="!showAllDaily" :start="showAllDaily">
               {{ showAllDaily ? 'mdi-chevron-up' : 'mdi-chevron-down' }}
             </v-icon>
@@ -213,17 +213,14 @@ onMounted(async () => {
   await fetchData()
 })
 
-// Aggregate data based on time period
+// Aggregate data based on time period (for chart - always chronological)
 const aggregatedData = computed(() => {
   if (!historyStore.history?.records) return []
 
   const records = [...historyStore.history.records] // Copy to avoid mutation
 
   if (timePeriod.value === 'daily') {
-    // Reverse to show most recent first
-    const dailyRecords = records.map(r => ({ date: r.date, value: r.amount })).reverse()
-    // Apply display limit
-    return showAllDaily.value ? dailyRecords : dailyRecords.slice(0, displayLimit.value)
+    return records.map(r => ({ date: r.date, value: r.amount }))
   }
 
   if (timePeriod.value === 'weekly') {
@@ -235,6 +232,17 @@ const aggregatedData = computed(() => {
   }
 
   return records.map(r => ({ date: r.date, value: r.amount }))
+})
+
+// Table data (reverse chronological for daily display)
+const tableData = computed(() => {
+  if (timePeriod.value === 'daily') {
+    // Reverse to show most recent first, apply display limit
+    const reversed = [...aggregatedData.value].reverse()
+    return showAllDaily.value ? reversed : reversed.slice(0, displayLimit.value)
+  }
+  // Weekly and monthly remain chronological
+  return aggregatedData.value
 })
 
 // Weekly aggregation: get last value of each week
@@ -380,14 +388,32 @@ function formatAggregateDate(dateStr: string): string {
 }
 
 function aggregateChangeColor(idx: number): string {
-  if (idx === 0 || !aggregatedData.value) return ''
-  const diff = aggregatedData.value[idx].value - aggregatedData.value[idx - 1].value
+  if (idx === 0 || !tableData.value) return ''
+
+  if (timePeriod.value === 'daily') {
+    // For reversed daily data: compare with next record (which is previous day)
+    const diff = tableData.value[idx].value - tableData.value[idx + 1].value
+    return diff > 0 ? 'text-success font-weight-bold' : diff < 0 ? 'text-error font-weight-bold' : ''
+  }
+
+  // For weekly/monthly (chronological): compare with previous record
+  const diff = tableData.value[idx].value - tableData.value[idx - 1].value
   return diff > 0 ? 'text-success font-weight-bold' : diff < 0 ? 'text-error font-weight-bold' : ''
 }
 
 function formatAggregateChange(idx: number): string {
-  if (idx === 0 || !aggregatedData.value) return '-'
-  const diff = aggregatedData.value[idx].value - aggregatedData.value[idx - 1].value
+  if (idx === 0 || !tableData.value) return '-'
+
+  if (timePeriod.value === 'daily') {
+    // For reversed daily data: compare with next record (which is previous day)
+    if (idx + 1 >= tableData.value.length) return '-'
+    const diff = tableData.value[idx].value - tableData.value[idx + 1].value
+    const sign = diff > 0 ? '+' : ''
+    return `${sign}${diff.toFixed(2)}`
+  }
+
+  // For weekly/monthly (chronological): compare with previous record
+  const diff = tableData.value[idx].value - tableData.value[idx - 1].value
   const sign = diff > 0 ? '+' : ''
   return `${sign}${diff.toFixed(2)}`
 }

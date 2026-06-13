@@ -112,6 +112,82 @@ class HybridParser:
 
         return records
 
+    def read_raw(self, year: Optional[int] = None) -> dict:
+        """Read raw investment data as structured records with preserved frontmatter."""
+        filepath = self.vault_path / self.investment_file
+        if not filepath.exists():
+            raise FileNotFoundError(f"투자 파일을 찾을 수 없습니다: {filepath}")
+
+        if year is None:
+            year = date.today().year
+
+        text = filepath.read_text(encoding="utf-8")
+        frontmatter, body = self._split_frontmatter(text)
+
+        records: List[dict] = []
+        for line in body.splitlines():
+            # Try both patterns
+            compound_match = self.compound_pattern.match(line.strip())
+            if compound_match:
+                month = int(compound_match.group(1))
+                day = int(compound_match.group(2))
+                amounts_str = compound_match.group(3).strip()
+                # Calculate total for raw display
+                amounts = [Decimal(a.strip()) for a in amounts_str.split('+') if a.strip()]
+                total_amount = str(sum(amounts))
+                records.append({"month": month, "day": day, "amount": total_amount})
+                continue
+
+            simple_match = self.simple_pattern.match(line.strip())
+            if simple_match:
+                month = int(simple_match.group(1))
+                day = int(simple_match.group(2))
+                try:
+                    date(year, month, day)
+                except ValueError:
+                    continue
+                records.append({"month": month, "day": day, "amount": simple_match.group(3)})
+
+        return {"year": year, "frontmatter": frontmatter, "records": records}
+
+    def write_raw(self, year: int, frontmatter: str, records: List[dict]) -> None:
+        """Write structured records back to the markdown file."""
+        import calendar
+        validated: List[tuple] = []
+        for r in records:
+            month = r["month"]
+            day = r["day"]
+            amount_str = str(r["amount"])
+            amount = Decimal(amount_str)
+            if amount < 0:
+                raise ValueError(f"금액은 0 이상이어야 합니다: {amount_str}")
+            max_day = calendar.monthrange(year, month)[1]
+            if not 1 <= day <= max_day:
+                raise ValueError(f"잘못된 날짜: {month}.{day} (최대 {max_day}일)")
+            validated.append((month, day, amount_str))
+
+        validated.sort(key=lambda x: (x[0], x[1]))
+
+        lines: List[str] = []
+        if frontmatter.strip():
+            lines.append(frontmatter.rstrip())
+            lines.append("")
+        for month, day, amount in validated:
+            lines.append(f"{month}.{day} {amount}")
+
+        filepath = self.vault_path / self.investment_file
+        filepath.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        logger.info(f"Wrote {len(validated)} records to {filepath}")
+
+    def _split_frontmatter(self, text: str) -> tuple:
+        """Split text into (frontmatter_block, body)."""
+        if not text.startswith("---"):
+            return "", text
+        end = text.find("---", 3)
+        if end == -1:
+            return "", text
+        return text[: end + 3], text[end + 3 :].lstrip("\n")
+
     def commit(self, message: str) -> Optional[str]:
         """Git add + commit the investment file in the vault."""
         try:

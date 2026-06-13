@@ -145,6 +145,22 @@
             </tr>
           </tbody>
         </v-table>
+
+        <!-- Load More / Show Less Button (only for daily) -->
+        <v-card-actions v-if="timePeriod === 'daily' && historyStore.history?.records && historyStore.history.records.length > displayLimit" class="pt-0">
+          <v-btn
+            variant="text"
+            color="primary"
+            size="small"
+            @click="showAllDaily = !showAllDaily"
+            class="mx-auto"
+          >
+            {{ showAllDaily ? '접기' : `더보기 (${historyStore.history.records.length - displayLimit}개 더있음)` }}
+            <v-icon :end="!showAllDaily" :start="showAllDaily">
+              {{ showAllDaily ? 'mdi-chevron-up' : 'mdi-chevron-down' }}
+            </v-icon>
+          </v-btn>
+        </v-card-actions>
       </v-card>
     </template>
 
@@ -188,6 +204,10 @@ const lastUpdated = ref<string | null>(null)
 // Time period selection: 'daily' | 'weekly' | 'monthly'
 const timePeriod = ref<'daily' | 'weekly' | 'monthly'>('daily')
 
+// Display limit for daily records (default: 7 days)
+const displayLimit = ref(7)
+const showAllDaily = ref(false)
+
 // Auto-fetch on mount
 onMounted(async () => {
   await fetchData()
@@ -200,7 +220,10 @@ const aggregatedData = computed(() => {
   const records = [...historyStore.history.records] // Copy to avoid mutation
 
   if (timePeriod.value === 'daily') {
-    return records.map(r => ({ date: r.date, value: r.amount }))
+    // Reverse to show most recent first
+    const dailyRecords = records.map(r => ({ date: r.date, value: r.amount })).reverse()
+    // Apply display limit
+    return showAllDaily.value ? dailyRecords : dailyRecords.slice(0, displayLimit.value)
   }
 
   if (timePeriod.value === 'weekly') {

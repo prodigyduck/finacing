@@ -25,6 +25,12 @@ cleanup() {
 }
 trap cleanup SIGINT SIGTERM
 
+# --- Tailscale IP Detection ---
+TAILSCALE_IP=""
+if command -v tailscale &> /dev/null; then
+    TAILSCALE_IP=$(tailscale ip -4 2>/dev/null || echo "")
+fi
+
 # --- Backend ---
 log "Starting backend (FastAPI on :8000)..."
 (
@@ -74,6 +80,14 @@ log "========================================="
 log "  Backend:  http://localhost:8000"
 log "  Frontend: http://localhost:5180"
 log "  API Docs: http://localhost:8000/docs"
+
+if [ -n "$TAILSCALE_IP" ]; then
+    echo ""
+    log "  Tailscale Access:"
+    log "  Backend:  http://$TAILSCALE_IP:8000"
+    log "  Frontend: http://$TAILSCALE_IP:5180"
+    log "  API Docs: http://$TAILSCALE_IP:8000/docs"
+fi
 log "========================================="
 echo ""
 log "Press Ctrl+C to stop."

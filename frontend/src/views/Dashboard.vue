@@ -31,27 +31,9 @@
     </div>
 
     <template v-if="historyStore.history && historyStore.history.record_count > 0">
-      <!-- Time Period Selector -->
-      <div class="d-flex justify-end mb-4">
-        <v-btn-toggle
-          v-model="timePeriod"
-          mandatory
-          color="primary"
-          variant="outlined"
-          density="compact"
-          class="rounded-lg"
-        >
-          <v-btn value="daily" class="text-caption">
-            일간
-          </v-btn>
-          <v-btn value="weekly" class="text-caption">
-            주간
-          </v-btn>
-          <v-btn value="monthly" class="text-caption">
-            월간
-          </v-btn>
-        </v-btn-toggle>
-      </div>
+      <!-- Trend Filter (replaces Time Period Selector) -->
+      <TrendFilter />
+
       <!-- Metrics -->
       <v-row dense class="mb-6">
         <v-col cols="6" md="3">
@@ -186,19 +168,40 @@
         <v-btn variant="text" @click="syncAndFetch">Git Pull</v-btn>
       </template>
     </v-alert>
+
+    <!-- Comparison Modal -->
+    <ComparisonModal />
+
+    <!-- FAB: Open Comparison -->
+    <v-btn
+      v-if="trendStore.comparisonSources.length > 0"
+      color="primary"
+      class="mb-8"
+      location="bottom end"
+      size="large"
+      @click="trendStore.openComparison"
+    >
+      <v-icon>mdi-view-dashboard-outline</v-icon>
+      <v-tooltip activator="parent" location="start">
+        비교 보기
+      </v-tooltip>
+    </v-btn>
   </v-container>
 </template>
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
-import { useHistoryStore } from '@/stores'
+import { useHistoryStore, useTrendStore } from '@/stores'
 import PortfolioChart from '@/components/PortfolioChart.vue'
 import AccountCard from '@/components/AccountCard.vue'
 import AccountChart from '@/components/AccountChart.vue'
 import ComparisonTable from '@/components/ComparisonTable.vue'
 import AllocationChart from '@/components/AllocationChart.vue'
+import TrendFilter from '@/components/TrendFilter.vue'
+import ComparisonModal from '@/components/ComparisonModal.vue'
 
 const historyStore = useHistoryStore()
+const trendStore = useTrendStore()
 const lastUpdated = ref<string | null>(null)
 
 // Time period selection: 'daily' | 'weekly' | 'monthly'

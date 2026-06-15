@@ -13,8 +13,12 @@ from typing_extensions import TypedDict
 
 from src.application.use_cases.analyze_history import AnalyzeHistory, ParserPort
 from src.application.use_cases.analyze_accounts import AnalyzeAccounts
+from src.application.use_cases.get_asset_snapshot import GetAssetSnapshot
+from src.application.use_cases.get_assets_by_type import GetAssetsByType
 from src.config.logging import configure_logging
 from src.infrastructure.parsers.hybrid_parser import HybridParser
+from src.infrastructure.parsers.asset_file_loader import AssetFileLoader
+from src.infrastructure.parsers.investment_asset_adapter import InvestmentAssetAdapter
 
 logger = logging.getLogger(__name__)
 
@@ -381,6 +385,97 @@ async def get_account_data(date: str = Query(..., description="날짜 (YYYY-MM-D
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Failed to load account data: {str(e)}",
         ) from e
+
+
+# --- Asset Management Endpoints ---
+
+class AssetOut(BaseModel):
+    name: str
+    type: str
+    value: Decimal
+    institution: Optional[str] = None
+    description: Optional[str] = None
+
+
+class LiabilityOut(BaseModel):
+    name: str
+    type: str
+    value: Decimal
+    institution: Optional[str] = None
+    interest_rate: Optional[Decimal] = None
+    description: Optional[str] = None
+
+
+class AssetSnapshotOut(BaseModel):
+    snapshot_date: str
+    total_assets: Decimal
+    total_liabilities: Decimal
+    net_worth: Decimal
+    assets: list[AssetOut]
+    liabilities: list[LiabilityOut]
+    warnings: list[str] = []
+
+
+class AssetTypeSummaryOut(BaseModel):
+    type: str
+    label: str
+    total: Decimal
+    count: int
+
+
+def get_asset_snapshot_use_case() -> GetAssetSnapshot:
+    return GetAssetSnapshot(
+        loader=AssetFileLoader(),
+        investment_adapter=InvestmentAssetAdapter(),
+    )
+
+
+@app.get("/api/v1/assets", response_model=AssetSnapshotOut)
+async def get_assets():
+    """통합 자산 현황 스냅샷"""
+    uc = get_asset_snapshot_use_case()
+    snapshot = uc.execute()
+    return AssetSnapshotOut(
+        snapshot_date=snapshot.snapshot_date.isoformat(),
+        total_assets=snapshot.total_assets,
+        total_liabilities=snapshot.total_liabilities,
+        net_worth=snapshot.net_worth,
+        assets=[AssetOut(name=a.name, type=a.type.value, value=a.value,
+                         institution=a.institution, description=a.description) for a in snapshot.assets],
+        liabilities=[LiabilityOut(name=l.name, type=l.type.value, value=l.value,
+                                  institution=l.institution, interest_rate=l.interest_rate,
+                                  description=l.description) for l in snapshot.liabilities],
+        warnings=snapshot.warnings,
+    )
+
+
+@app.get("/api/v1/assets/by-type", response_model=list[AssetTypeSummaryOut])
+async def get_assets_by_type():
+    """자산 유형별 집계 (도넛/트리맵 차트용)"""
+    snapshot = get_asset_snapshot_use_case().execute()
+    summaries = GetAssetsByType().execute(snapshot.assets)
+    return [AssetTypeSummaryOut(type=s.type.value, label=s.label, total=s.total, count=s.count)
+            for s in summaries]
+
+
+@app.get("/api/v1/liabilities", response_model=list[LiabilityOut])
+async def get_liabilities():
+    """부채 현황"""
+    snapshot = get_asset_snapshot_use_case().execute()
+    return [LiabilityOut(name=l.name, type=l.type.value, value=l.value,
+                         institution=l.institution, interest_rate=l.interest_rate,
+                         description=l.description) for l in snapshot.liabilities]
+
+
+@app.get("/api/v1/net-worth")
+async def get_net_worth():
+    """순자산 요약"""
+    snapshot = get_asset_snapshot_use_case().execute()
+    return {
+        "net_worth": snapshot.net_worth,
+        "total_assets": snapshot.total_assets,
+        "total_liabilities": snapshot.total_liabilities,
+    }
 
 
 if __name__ == "__main__":

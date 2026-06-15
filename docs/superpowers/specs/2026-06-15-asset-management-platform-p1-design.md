@@ -140,7 +140,7 @@ class Liability:
 ### 2-3. AssetSnapshot (집계)
 
 ```python
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 
 
@@ -153,12 +153,19 @@ class AssetSnapshot:
     assets: list[Asset]
     liabilities: list[Liability]
     snapshot_date: date
-    warnings: list[str] = None       # 파싱 경고
+    warnings: list[str] = field(default_factory=list)  # 파싱 경고 (빈 리스트 기본값)
 ```
 
 ---
 
 ## 3. Data Source: Obsidian File Structure
+
+### 3-0. 경로 설정
+
+- **기본 경로:** `~/git/obsidian/투자/` (기존 `투자.md`와 동일 부모)
+- **자산 폴더:** `~/git/obsidian/투자/자산/` (신규)
+- **설정:** 환경 변수 `OBSIDIAN_ASSET_PATH`로 오버라이드 가능 (기본값 위 경로)
+- **기존 `투자.md`:** `~/git/obsidian/투자/투자.md` 유지 (투자 시계열 데이터, `InvestmentAssetAdapter`가 읽음)
 
 ### 3-1. 폴더 구조
 
@@ -365,15 +372,21 @@ class InvestmentAssetAdapter:
 # src/application/use_cases/get_asset_snapshot.py
 class GetAssetSnapshot:
     def execute(self) -> AssetSnapshot:
-        assets = self.asset_loader.load_assets()
-        liabilities = self.liability_loader.load_liabilities()
-        investment_assets = self.investment_adapter.to_assets(...)
+        assets, liabilities, warnings = self.asset_file_loader.load_all(base_path)
+        investment_assets = self.investment_adapter.to_assets(self.accounts)
         all_assets = assets + investment_assets
+
+        total_assets = sum((a.value for a in all_assets), Decimal(0))
+        total_liabilities = sum((l.value for l in liabilities), Decimal(0))
+
         return AssetSnapshot(
-            total_assets=sum(a.value for a in all_assets),
-            total_liabilities=sum(l.value for l in liabilities),
+            total_assets=total_assets,
+            total_liabilities=total_liabilities,
             net_worth=total_assets - total_liabilities,
-            ...
+            assets=all_assets,
+            liabilities=liabilities,
+            snapshot_date=date.today(),
+            warnings=warnings,
         )
 
 # src/application/use_cases/get_assets_by_type.py

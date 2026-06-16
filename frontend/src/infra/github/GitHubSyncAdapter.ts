@@ -1,5 +1,24 @@
-import { Octokit } from '@octokit/rest'
 import type { SyncAdapter } from '../SyncAdapter'
+
+// Octokit is loaded dynamically on first authenticate() so the heavy
+// dependency (~50KB gzipped) stays out of the initial bundle — sync is
+// only used during onboarding / push / pull, not on dashboard load.
+type OctokitInstance = {
+  rest: {
+    git: {
+      getRef: (args: unknown) => Promise<{ data: { object: { sha: string } } }>
+      getCommit: (args: unknown) => Promise<{ data: { tree: { sha: string } } }>
+      createBlob: (args: unknown) => Promise<{ data: { sha: string } }>
+      createTree: (args: unknown) => Promise<{ data: { sha: string } }>
+      createCommit: (args: unknown) => Promise<{ data: { sha: string } }>
+      updateRef: (args: unknown) => Promise<unknown>
+      getTree: (args: unknown) => Promise<{
+        data: { tree?: Array<{ type?: string; path?: string; sha?: string | null }> }
+      }>
+      getBlob: (args: unknown) => Promise<{ data: { content: string } }>
+    }
+  }
+}
 
 /**
  * Real GitHub sync via Octokit + the Git Data API.
@@ -10,17 +29,18 @@ import type { SyncAdapter } from '../SyncAdapter'
  * Token is held in memory only; persistence is the caller's job (tokenStore).
  */
 export class GitHubSyncAdapter implements SyncAdapter {
-  private octokit: Octokit | null = null
+  private octokit: OctokitInstance | null = null
 
-  authenticate(token: string): void {
-    this.octokit = new Octokit({ auth: token })
+  async authenticate(token: string): Promise<void> {
+    const { Octokit } = await import('@octokit/rest')
+    this.octokit = new Octokit({ auth: token }) as unknown as OctokitInstance
   }
 
   isAuthenticated(): boolean {
     return this.octokit !== null
   }
 
-  private require(): Octokit {
+  private require(): OctokitInstance {
     if (!this.octokit) {
       throw new Error('동기화 전 인증이 필요합니다. authenticate(token)을 먼저 호출하세요.')
     }

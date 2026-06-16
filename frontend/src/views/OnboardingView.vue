@@ -102,11 +102,11 @@ async function onUpload(e: Event) {
   await assetsStore.connectFolder(adapter)
 }
 
-function doSaveToken() {
+async function doSaveToken() {
   if (!token.value) return
   saveToken(token.value)
   const sync = new GitHubSyncAdapter()
-  sync.authenticate(token.value)
+  await sync.authenticate(token.value)
   assetsStore.attachSync(sync)
   syncConnected.value = true
 }

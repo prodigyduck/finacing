@@ -11,13 +11,30 @@
       <div class="text-body-2 text-medium-emphasis mb-4">
         자산/부채 마크다운 파일이 있는 폴더를 선택하세요.
       </div>
-      <v-alert v-if="!supported" type="warning" variant="tonal" density="compact" class="mb-3">
-        이 브라우저는 폴더 접근을 지원하지 않습니다 (Chrome/Edge 권장).
-      </v-alert>
-      <v-btn color="primary" variant="flat" :disabled="!supported || assetsStore.connected" @click="connectFolder">
-        <v-icon start>mdi-folder-open</v-icon>
-        폴더 선택
-      </v-btn>
+
+      <!-- Native: File System Access API (Chrome/Edge) -->
+      <template v-if="mode === 'native'">
+        <v-btn color="primary" variant="flat" :disabled="assetsStore.connected" @click="connectNative">
+          <v-icon start>mdi-folder-open</v-icon>
+          폴더 선택
+        </v-btn>
+      </template>
+
+      <!-- Fallback: directory upload (Firefox/Safari) -->
+      <template v-else>
+        <v-alert type="info" variant="tonal" density="compact" class="mb-3">
+          이 브라우저는 직접 폴더 접근을 지원하지 않습니다. 폴더를 업로드하세요. (편집 시 파일이 다운로드됩니다.)
+        </v-alert>
+        <input
+          ref="fileInput" type="file" webkitdirectory directory multiple
+          style="display:none" @change="onUpload"
+        />
+        <v-btn color="primary" variant="flat" :disabled="assetsStore.connected" @click="triggerUpload">
+          <v-icon start>mdi-upload</v-icon>
+          폴더 업로드
+        </v-btn>
+      </template>
+
       <v-chip v-if="assetsStore.connected" color="success" size="small" class="ml-3">연결됨</v-chip>
     </v-card>
 
@@ -55,19 +72,33 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import { useAssetsStore } from '@/stores/assetsStore'
-import { LocalFileAdapter } from '@/infra/LocalFileAdapter'
+import { connectNativeFolder, detectFileMode } from '@/infra/createFileAdapter'
+import { UploadDownloadFileAdapter, filesFromInput } from '@/infra/UploadDownloadFileAdapter'
 import { GitHubSyncAdapter } from '@/infra/github/GitHubSyncAdapter'
 import { saveToken } from '@/infra/github/tokenStore'
 
 const assetsStore = useAssetsStore()
 const token = ref('')
 const syncConnected = ref(false)
+const fileInput = ref<HTMLInputElement | null>(null)
 
-const supported = computed(() => LocalFileAdapter.isSupported())
+const mode = computed(() => detectFileMode())
 
-async function connectFolder() {
-  const adapter = new LocalFileAdapter()
-  await adapter.requestPermission()
+async function connectNative() {
+  const adapter = await connectNativeFolder()
+  await assetsStore.connectFolder(adapter)
+}
+
+function triggerUpload() {
+  fileInput.value?.click()
+}
+
+async function onUpload(e: Event) {
+  const input = e.target as HTMLInputElement
+  if (!input.files || input.files.length === 0) return
+  const files = await filesFromInput(input.files)
+  const adapter = new UploadDownloadFileAdapter()
+  adapter.setFiles(files)
   await assetsStore.connectFolder(adapter)
 }
 

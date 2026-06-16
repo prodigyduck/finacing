@@ -3,10 +3,16 @@ import Dashboard from '../views/Dashboard.vue'
 import RawData from '../views/RawData.vue'
 import AssetOverview from '../views/AssetOverview.vue'
 import OnboardingView from '../views/OnboardingView.vue'
+import LandingView from '../views/LandingView.vue'
 
 const routes = [
   {
     path: '/',
+    name: 'Landing',
+    component: LandingView,
+  },
+  {
+    path: '/dashboard',
     name: 'Dashboard',
     component: Dashboard,
   },

@@ -11,6 +11,7 @@
         <v-list-item to="/" prepend-icon="mdi-chart-line" title="Dashboard" exact />
         <v-list-item to="/assets" prepend-icon="mdi-wallet-outline" title="통합 자산" exact />
         <v-list-item to="/raw-data" prepend-icon="mdi-table-edit" title="Raw Data" exact />
+        <v-list-item to="/onboarding" prepend-icon="mdi-account-cog" title="설정" exact />
       </v-list>
     </v-navigation-drawer>
 

@@ -4,10 +4,12 @@ import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from decimal import Decimal
+from pathlib import Path
 from typing import Optional
 
 from fastapi import FastAPI, Header, HTTPException, Query, status
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, field_validator
 from typing_extensions import TypedDict
 
@@ -59,6 +61,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[FastAPI]:
     configure_logging()
     yield
 
+
+# 프로덕션: 빌드된 프론트엔드 (없으면 API 전용으로 기동)
+DIST_DIR = Path(__file__).resolve().parents[2] / "frontend" / "dist"
 
 app = FastAPI(
     title="Financing API",
@@ -167,6 +172,9 @@ class HealthResponse(TypedDict):
 
 @app.get("/")
 async def root() -> RootResponse:
+    index = DIST_DIR / "index.html"
+    if index.is_file():
+        return FileResponse(index)
     return {"message": "Financing API", "version": "2.0.0", "docs": "/docs"}
 
 
@@ -476,6 +484,22 @@ async def get_net_worth():
         "total_assets": snapshot.total_assets,
         "total_liabilities": snapshot.total_liabilities,
     }
+
+
+@app.get("/{full_path:path}", include_in_schema=False)
+async def spa_fallback(full_path: str):
+    """빌드된 프론트가 있으면 정적 자산/SPA 딥링크를 서빙, 아니면 404."""
+    if not DIST_DIR.is_dir():
+        raise HTTPException(status_code=404)
+    if full_path.startswith(("api", "docs", "openapi.json", "redoc")):
+        raise HTTPException(status_code=404)
+    candidate = (DIST_DIR / full_path).resolve()
+    if full_path and candidate.is_file() and str(candidate).startswith(str(DIST_DIR)):
+        return FileResponse(candidate)
+    index = DIST_DIR / "index.html"
+    if index.is_file():
+        return FileResponse(index)
+    raise HTTPException(status_code=404)
 
 
 if __name__ == "__main__":

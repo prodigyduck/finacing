@@ -42,17 +42,17 @@ fi
 # ── 2. Backend health check ─────────────────────────────────────────
 info "2. 백엔드 health check"
 
-HEALTH=$(curl -s --max-time 5 http://localhost:8000/health 2>/dev/null || echo "")
+HEALTH=$(curl -s --max-time 5 http://localhost:8012/health 2>/dev/null || echo "")
 if echo "$HEALTH" | grep -q "healthy"; then
-    green "백엔드 실행 중 (health=healthy)"
+    green "백엔드 실행 중 (:8012, health=healthy)"
 else
-    red "백엔드가 실행 중이 아닙니다. 먼저 ./start.sh 를 실행하세요."
+    red "백엔드가 실행 중이 아닙니다 (launchd com.prodigyduck.financing 확인)."
 fi
 
 # ── 3. History API returns data ──────────────────────────────────────
 info "3. /api/v1/history 엔드포인트 확인"
 
-HISTORY_RESP=$(curl -s --max-time 10 http://localhost:8000/api/v1/history 2>/dev/null || echo "")
+HISTORY_RESP=$(curl -s --max-time 10 http://localhost:8012/api/v1/history 2>/dev/null || echo "")
 if echo "$HISTORY_RESP" | python3 -c "
 import sys, json
 d = json.load(sys.stdin)
@@ -68,14 +68,14 @@ else
     red "History API 응답 오류"
 fi
 
-# ── 4. Frontend dev server check ───────────────────────────────────
-info "4. 프론트엔드 서버 확인"
+# ── 4. Frontend serving check ──────────────────────────────────────
+info "4. 프론트엔드 서빙 확인 (백엔드 통합 서빙)"
 
-FRONTEND=$(curl -s --max-time 5 http://localhost:5180/ 2>/dev/null || echo "")
+FRONTEND=$(curl -s --max-time 5 http://localhost:8012/ 2>/dev/null || echo "")
 if echo "$FRONTEND" | grep -qi "html\|vite\|vue\|financing"; then
-    green "프론트엔드 서버 실행 중 (:5180)"
+    green "프론트엔드 서빙 정상 (:8012)"
 else
-    red "프론트엔드 서버 응답 없음"
+    red "프론트엔드 응답 없음 (:8012)"
 fi
 
 # ── 5. Python tests ─────────────────────────────────────────────────

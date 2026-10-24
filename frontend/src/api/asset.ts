@@ -41,12 +41,28 @@ export interface AssetTypeSummary {
   count: number
 }
 
+/** 백엔드는 금액을 문자열로 직렬화하므로 여기서 number로 정규화한다. */
+function normalizeAmounts<T extends { value: number | string }>(rows: T[] | undefined): (T & { value: number })[] {
+  return (rows ?? []).map((row) => ({ ...row, value: Number(row.value) }))
+}
+
 export async function fetchAssets(): Promise<AssetSnapshot> {
   const { data } = await api.get('/api/v1/assets')
-  return data
+  return {
+    ...data,
+    total_assets: Number(data.total_assets),
+    total_liabilities: Number(data.total_liabilities),
+    net_worth: Number(data.net_worth),
+    assets: normalizeAmounts(data.assets),
+    liabilities: normalizeAmounts(data.liabilities),
+    warnings: data.warnings ?? [],
+  } as AssetSnapshot
 }
 
 export async function fetchAssetsByType(): Promise<AssetTypeSummary[]> {
   const { data } = await api.get('/api/v1/assets/by-type')
-  return data
+  return (data ?? []).map((row: AssetTypeSummary) => ({
+    ...row,
+    total: Number(row.total),
+  }))
 }

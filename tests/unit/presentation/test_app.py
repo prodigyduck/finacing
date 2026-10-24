@@ -173,3 +173,43 @@ class TestRawDataEndpoints:
         }
         resp = client.put("/api/v1/raw-data", json=payload)
         assert resp.status_code == 422
+
+
+class TestExpectedAssetsEndpoint:
+    def test_post_upserts_gita_file(self, client, tmp_path, monkeypatch):
+        monkeypatch.setenv("OBSIDIAN_ASSET_PATH", str(tmp_path))
+        (tmp_path / "기타자산.md").write_text(
+            "# 기타 자산\n\n| 자산명 | 기관 | 가치(원) | 비고 |\n"
+            "|--------|------|----------|------|\n"
+            "| 금 | - | 10000000 | 실물 금 |\n",
+            encoding="utf-8",
+        )
+
+        resp = client.post(
+            "/api/v1/expected-assets",
+            json={
+                "items": [
+                    {
+                        "name": "삼성 DS 상여금 (2026 귀속 예상)",
+                        "value": 512940069,
+                        "note": "세후 실수령 추정",
+                    }
+                ]
+            },
+            headers={"x-api-key": "local-dev-only"},
+        )
+
+        assert resp.status_code == 200
+        assert resp.json() == {"written": 1}
+        written = (tmp_path / "기타자산.md").read_text(encoding="utf-8")
+        assert "| 금 | - | 10000000 | 실물 금 |" in written
+        assert "| 삼성 DS 상여금 (2026 귀속 예상) | - | 512940069 | 세후 실수령 추정 |" in written
+
+    def test_post_rejects_bad_api_key(self, client, tmp_path, monkeypatch):
+        monkeypatch.setenv("OBSIDIAN_ASSET_PATH", str(tmp_path))
+        resp = client.post(
+            "/api/v1/expected-assets",
+            json={"items": []},
+            headers={"x-api-key": "wrong"},
+        )
+        assert resp.status_code == 403

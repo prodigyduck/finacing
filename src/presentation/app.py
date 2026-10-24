@@ -5,12 +5,12 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from decimal import Decimal
 from pathlib import Path
-from typing import Optional
+from typing import List, Optional
 
-from fastapi import FastAPI, Header, HTTPException, Query, status
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
-from pydantic import BaseModel, field_validator
+from pydantic import BaseModel, Field, field_validator
 from typing_extensions import TypedDict
 
 from src.application.use_cases.analyze_history import AnalyzeHistory, ParserPort
@@ -20,6 +20,7 @@ from src.application.use_cases.get_assets_by_type import GetAssetsByType
 from src.config.logging import configure_logging
 from src.infrastructure.parsers.hybrid_parser import HybridParser
 from src.infrastructure.parsers.asset_file_loader import AssetFileLoader
+from src.infrastructure.parsers.expected_asset_writer import ExpectedAssetRow, upsert_expected_assets
 from src.infrastructure.parsers.investment_asset_adapter import InvestmentAssetAdapter
 
 logger = logging.getLogger(__name__)
@@ -74,7 +75,12 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5180", "http://127.0.0.1:5180"],
+    allow_origins=[
+        "http://localhost:5180", "http://127.0.0.1:5180",
+        # 상여계산기(sallary, Vite dev/preview)에서의 호출 허용
+        "http://localhost:5173", "http://127.0.0.1:5173",
+        "http://localhost:4173", "http://127.0.0.1:4173",
+    ],
     allow_credentials=False,
     allow_methods=["GET", "POST", "PUT"],
     allow_headers=["*"],
@@ -464,6 +470,27 @@ async def get_assets_by_type():
     summaries = GetAssetsByType().execute(snapshot.assets)
     return [AssetTypeSummaryOut(type=s.type.value, label=s.label, total=s.total, count=s.count)
             for s in summaries]
+
+
+class ExpectedAssetItemIn(BaseModel):
+    name: str
+    value: int = Field(ge=0)
+    institution: str = "-"
+    note: str = ""
+
+
+class ExpectedAssetsIn(BaseModel):
+    items: List[ExpectedAssetItemIn]
+
+
+@app.post("/api/v1/expected-assets", dependencies=[Depends(verify_api_key)])
+async def reflect_expected_assets(payload: ExpectedAssetsIn):
+    """예상 자산(상여계산기 등 외부 계산 결과)을 기타자산.md에 upsert"""
+    loader = AssetFileLoader()
+    rows = [ExpectedAssetRow(name=i.name, value=i.value, institution=i.institution, note=i.note)
+            for i in payload.items]
+    written = upsert_expected_assets(loader.base_path, rows)
+    return {"written": written}
 
 
 @app.get("/api/v1/liabilities", response_model=list[LiabilityOut])

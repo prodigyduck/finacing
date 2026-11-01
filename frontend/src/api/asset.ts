@@ -66,3 +66,69 @@ export async function fetchAssetsByType(): Promise<AssetTypeSummary[]> {
     total: Number(row.total),
   }))
 }
+
+// --- 화면 편집 (변형 API) — 백엔드와 동일한 로컬 개발 키 사용 ---
+const API_KEY = 'local-dev-only'
+
+export interface AssetRowInput {
+  name: string
+  value: number
+  institution?: string
+  note?: string
+  /** 부채 파일 전용 (예: "3.2") */
+  interestRate?: string
+}
+
+export interface MutationResult {
+  written?: number
+  deleted?: boolean
+  git: { ok: boolean; detail: string; committed?: boolean }
+}
+
+export async function upsertAssetRows(fileKey: string, rows: AssetRowInput[]): Promise<MutationResult> {
+  const { data } = await api.put(
+    `/api/v1/assets/${encodeURIComponent(fileKey)}`,
+    {
+      rows: rows.map((r) => ({
+        name: r.name,
+        value: r.value,
+        institution: r.institution ?? '-',
+        note: r.note ?? '',
+        interest_rate: r.interestRate ?? null,
+      })),
+    },
+    { headers: { 'x-api-key': API_KEY } },
+  )
+  return data
+}
+
+export async function deleteAssetRow(fileKey: string, name: string): Promise<MutationResult> {
+  const { data } = await api.delete(`/api/v1/assets/${encodeURIComponent(fileKey)}`, {
+    params: { name },
+    headers: { 'x-api-key': API_KEY },
+  })
+  return data
+}
+
+export async function syncVault(): Promise<MutationResult> {
+  const { data } = await api.post('/api/v1/assets/sync', null, { headers: { 'x-api-key': API_KEY } })
+  return data
+}
+
+export interface AssetHistoryEntry {
+  date: string
+  trigger: string
+  totalAssets: number
+  netWorth: number
+  byType: Record<string, number>
+}
+
+export async function fetchAssetHistory(limit = 365): Promise<AssetHistoryEntry[]> {
+  const { data } = await api.get('/api/v1/assets/history', { params: { limit } })
+  return (data ?? []).map((row: AssetHistoryEntry) => ({
+    ...row,
+    totalAssets: Number(row.totalAssets),
+    netWorth: Number(row.netWorth),
+    byType: Object.fromEntries(Object.entries(row.byType ?? {}).map(([k, v]) => [k, Number(v)])),
+  }))
+}

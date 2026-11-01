@@ -1,6 +1,7 @@
 import datetime
 import logging
 import os
+import asyncio
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from decimal import Decimal
@@ -21,6 +22,16 @@ from src.config.logging import configure_logging
 from src.infrastructure.parsers.hybrid_parser import HybridParser
 from src.infrastructure.parsers.asset_file_loader import AssetFileLoader
 from src.infrastructure.parsers.expected_asset_writer import ExpectedAssetRow, upsert_expected_assets
+from src.infrastructure.parsers.markdown_table_writer import (
+    ASSET_HEADER,
+    LIABILITY_HEADER,
+    LiabilityRow,
+    TableRow,
+    delete_row as markdown_delete_row,
+    upsert_rows,
+)
+from src.infrastructure.parsers.snapshot_history import append_snapshot, read_history
+from src.infrastructure.git.vault_git import VaultGit
 from src.infrastructure.parsers.investment_asset_adapter import InvestmentAssetAdapter
 
 logger = logging.getLogger(__name__)
@@ -483,14 +494,113 @@ class ExpectedAssetsIn(BaseModel):
     items: List[ExpectedAssetItemIn]
 
 
+class AssetRowIn(BaseModel):
+    name: str
+    value: int = Field(ge=0)
+    institution: str = "-"
+    note: str = ""
+    interest_rate: Optional[str] = None
+
+
+class AssetRowsIn(BaseModel):
+    rows: List[AssetRowIn]
+
+
+class SyncResultOut(BaseModel):
+    ok: bool
+    detail: str
+    committed: bool = False
+
+
+# 화면 편집·외부 연동이 쓸 수 있는 파일 키 (AssetFileLoader 매핑과 동일)
+ASSET_FILE_KEYS = {
+    "현금예금": "현금예금.md",
+    "주식펀드": "주식펀드.md",
+    "부동산": "부동산.md",
+    "채권": "채권.md",
+    "암호화폐": "암호화폐.md",
+    "보험연금": "보험연금.md",
+    "기타자산": "기타자산.md",
+}
+LIABILITY_FILE_KEYS = {
+    "신용대출": "부채/신용대출.md",
+    "주택담보": "부채/주택담보.md",
+    "자동차할부": "부채/자동차할부.md",
+    "신용카드": "부채/신용카드.md",
+    "학자금대출": "부채/학자금대출.md",
+    "기타부채": "부채/기타부채.md",
+}
+
+# 변형 요청 전체 직렬화 — 파일·git 경쟁 방지
+_mutation_lock = asyncio.Lock()
+
+
+def _resolve_asset_file(file_key: str):
+    """file_key → (파일경로, 테이블 헤더, 부채 여부). 모르는 키면 422."""
+    if file_key in ASSET_FILE_KEYS:
+        return AssetFileLoader().base_path / ASSET_FILE_KEYS[file_key], ASSET_HEADER, False
+    if file_key in LIABILITY_FILE_KEYS:
+        return AssetFileLoader().base_path / LIABILITY_FILE_KEYS[file_key], LIABILITY_HEADER, True
+    raise HTTPException(status_code=422, detail=f"알 수 없는 파일 키: {file_key}")
+
+
+def _after_mutation(trigger: str) -> SyncResultOut:
+    """변형 성공 후처리 — 변동 이력 기록 + git 자동 커밋·푸시 (실패는 경고만)."""
+    append_snapshot(AssetFileLoader().base_path, trigger=trigger)
+    result = VaultGit().sync_and_commit(f"financing: {trigger} 갱신 (화면 편집)")
+    return SyncResultOut(ok=result.ok, detail=result.detail, committed=result.committed)
+
+
 @app.post("/api/v1/expected-assets", dependencies=[Depends(verify_api_key)])
 async def reflect_expected_assets(payload: ExpectedAssetsIn):
     """예상 자산(상여계산기 등 외부 계산 결과)을 기타자산.md에 upsert"""
     loader = AssetFileLoader()
     rows = [ExpectedAssetRow(name=i.name, value=i.value, institution=i.institution, note=i.note)
             for i in payload.items]
-    written = upsert_expected_assets(loader.base_path, rows)
-    return {"written": written}
+    async with _mutation_lock:
+        written = upsert_expected_assets(loader.base_path, rows)
+        git = _after_mutation("기타자산") if written else SyncResultOut(ok=True, detail="변경 없음")
+    return {"written": written, "git": git}
+
+
+@app.put("/api/v1/assets/{file_key}", dependencies=[Depends(verify_api_key)])
+async def upsert_asset_rows(file_key: str, payload: AssetRowsIn):
+    """자산/부채 파일의 테이블 행 upsert (이름 기준) — 화면 편집용"""
+    filepath, header, is_liability = _resolve_asset_file(file_key)
+    rows = [
+        LiabilityRow(name=r.name, institution=r.institution, value=r.value,
+                     note=r.note, interest_rate=r.interest_rate or "")
+        if is_liability
+        else TableRow(name=r.name, institution=r.institution, value=r.value, note=r.note)
+        for r in payload.rows
+    ]
+    async with _mutation_lock:
+        written = upsert_rows(filepath, rows, header)
+        git = _after_mutation(file_key) if written else SyncResultOut(ok=True, detail="변경 없음")
+    return {"written": written, "git": git}
+
+
+@app.delete("/api/v1/assets/{file_key}", dependencies=[Depends(verify_api_key)])
+async def remove_asset_row(file_key: str, name: str = Query(...)):
+    """행 삭제 (이름 기준)"""
+    filepath, _, _ = _resolve_asset_file(file_key)
+    async with _mutation_lock:
+        deleted = markdown_delete_row(filepath, name)
+        git = _after_mutation(file_key) if deleted else SyncResultOut(ok=True, detail="삭제 대상 없음")
+    return {"deleted": deleted, "git": git}
+
+
+@app.post("/api/v1/assets/sync", dependencies=[Depends(verify_api_key)])
+async def sync_asset_vault():
+    """수동 git 동기화 — 자동 푸시 실패 후 회복용 (원격 → 로컬 pull)"""
+    result = VaultGit().pull_only()
+    return {"git": SyncResultOut(ok=result.ok, detail=result.detail)}
+
+
+@app.get("/api/v1/assets/history")
+async def get_asset_history(limit: int = Query(365, ge=1, le=3650)):
+    """자산 변동 이력 (변형 API 성공 시 자동 기록된 스냅샷)"""
+    return read_history(AssetFileLoader().base_path, limit=limit)
 
 
 @app.get("/api/v1/liabilities", response_model=list[LiabilityOut])

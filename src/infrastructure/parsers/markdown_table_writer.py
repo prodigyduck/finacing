@@ -54,6 +54,7 @@ def upsert_rows(filepath: Path, rows: List[TableRow], header: Sequence[str]) -> 
     filepath = Path(filepath)
     content = filepath.read_text(encoding="utf-8") if filepath.exists() else f"# {filepath.stem}\n"
     lines = content.splitlines()
+    filepath.parent.mkdir(parents=True, exist_ok=True)  # 부채/ 등 하위 폴더 신규 생성 대응
 
     pending = {r.name: r for r in rows}
     out: List[str] = []

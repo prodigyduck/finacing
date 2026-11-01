@@ -178,6 +178,9 @@ class TestRawDataEndpoints:
 class TestExpectedAssetsEndpoint:
     def test_post_upserts_gita_file(self, client, tmp_path, monkeypatch):
         monkeypatch.setenv("OBSIDIAN_ASSET_PATH", str(tmp_path))
+        # VAULT_PATH도 반드시 격리 — 기본값(실제 볼트)을 그대로 두면 테스트가 실제 저장소에 커밋한다
+        monkeypatch.setenv("VAULT_PATH", str(tmp_path / "vault-isolated"))
+        monkeypatch.setenv("VAULT_PUSH_ENABLED", "false")
         (tmp_path / "기타자산.md").write_text(
             "# 기타 자산\n\n| 자산명 | 기관 | 가치(원) | 비고 |\n"
             "|--------|------|----------|------|\n"
@@ -200,7 +203,9 @@ class TestExpectedAssetsEndpoint:
         )
 
         assert resp.status_code == 200
-        assert resp.json() == {"written": 1}
+        body = resp.json()
+        assert body["written"] == 1
+        assert "git" in body  # git 결과는 파일 쓰기와 무관하게 병기
         written = (tmp_path / "기타자산.md").read_text(encoding="utf-8")
         assert "| 금 | - | 10000000 | 실물 금 |" in written
         assert "| 삼성 DS 상여금 (2026 귀속 예상) | - | 512940069 | 세후 실수령 추정 |" in written
@@ -213,3 +218,120 @@ class TestExpectedAssetsEndpoint:
             headers={"x-api-key": "wrong"},
         )
         assert resp.status_code == 403
+
+
+class TestAssetRowCrudEndpoints:
+    """PUT/DELETE /api/v1/assets/{file_key} + history + sync — tmp 볼트로 검증"""
+
+    @pytest.fixture
+    def vault_env(self, tmp_path, monkeypatch):
+        import subprocess
+        vault = tmp_path / "vault"
+        vault.mkdir()
+        for args in (["init", "-b", "main"], ["config", "user.email", "t@local"],
+                     ["config", "user.name", "t"], ["commit", "--allow-empty", "-m", "init"]):
+            subprocess.run(["git", "-C", str(vault), *args], check=True, capture_output=True)
+        remote = tmp_path / "remote.git"
+        subprocess.run(["git", "init", "--bare", "-b", "main", str(remote)], check=True, capture_output=True)
+        subprocess.run(["git", "-C", str(vault), "remote", "add", "origin", str(remote)], check=True, capture_output=True)
+        subprocess.run(["git", "-C", str(vault), "push", "-u", "origin", "main"], check=True, capture_output=True)
+        # 프로덕션 레이아웃 동일 구조: VAULT_PATH=볼트 루트, OBSIDIAN_ASSET_PATH=투자/자산
+        asset_dir = vault / "투자" / "자산"
+        asset_dir.mkdir(parents=True)
+        monkeypatch.setenv("OBSIDIAN_ASSET_PATH", str(asset_dir))
+        monkeypatch.setenv("VAULT_PATH", str(vault))
+        return asset_dir
+
+    def test_put_upserts_rows_and_commits(self, client, vault_env):
+        resp = client.put(
+            "/api/v1/assets/주식펀드",
+            json={"rows": [
+                {"name": "키움 계좌", "institution": "키움증권", "value": 200000000, "note": "ETF 중심"},
+                {"name": "ISA", "institution": "미래에셋", "value": 30000000},
+            ]},
+            headers={"x-api-key": "local-dev-only"},
+        )
+        assert resp.status_code == 200
+        body = resp.json()
+        assert body["written"] == 2
+        assert body["git"]["ok"] is True
+        assert body["git"]["committed"] is True
+        text = (vault_env / "주식펀드.md").read_text(encoding="utf-8")
+        assert "| 키움 계좌 | 키움증권 | 200000000 | ETF 중심 |" in text
+
+    def test_put_liability_row_with_interest_rate(self, client, vault_env):
+        resp = client.put(
+            "/api/v1/assets/신용대출",
+            json={"rows": [{"name": "신용대출", "institution": "국민은행", "value": 50000000, "interest_rate": "3.2"}]},
+            headers={"x-api-key": "local-dev-only"},
+        )
+        assert resp.status_code == 200
+        text = (vault_env / "부채" / "신용대출.md").read_text(encoding="utf-8")
+        assert "| 신용대출 | 국민은행 | 50000000 | 3.2 |  |" in text
+
+    def test_put_unknown_file_key_422(self, client, vault_env):
+        resp = client.put(
+            "/api/v1/assets/없는키",
+            json={"rows": []},
+            headers={"x-api-key": "local-dev-only"},
+        )
+        assert resp.status_code == 422
+
+    def test_delete_row(self, client, vault_env):
+        client.put(
+            "/api/v1/assets/주식펀드",
+            json={"rows": [{"name": "키움 계좌", "value": 100}]},
+            headers={"x-api-key": "local-dev-only"},
+        )
+        resp = client.delete(
+            "/api/v1/assets/주식펀드?name=키움 계좌",
+            headers={"x-api-key": "local-dev-only"},
+        )
+        assert resp.status_code == 200
+        assert resp.json()["deleted"] is True
+        assert "키움" not in (vault_env / "주식펀드.md").read_text(encoding="utf-8")
+
+    def test_history_records_mutations(self, client, vault_env):
+        client.put(
+            "/api/v1/assets/주식펀드",
+            json={"rows": [{"name": "키움 계좌", "value": 200000000}]},
+            headers={"x-api-key": "local-dev-only"},
+        )
+        resp = client.get("/api/v1/assets/history")
+        assert resp.status_code == 200
+        history = resp.json()
+        assert len(history) == 1
+        assert history[0]["trigger"] == "주식펀드"
+        assert history[0]["totalAssets"] == 200000000
+
+    def test_expected_assets_uses_same_pipeline(self, client, vault_env):
+        """기존 sallary 연동 엔드포인트도 이력·git 파이프라인 공유"""
+        resp = client.post(
+            "/api/v1/expected-assets",
+            json={"items": [{"name": "삼성 DS 상여금 (2026 귀속 예상)", "value": 512940069}]},
+            headers={"x-api-key": "local-dev-only"},
+        )
+        assert resp.status_code == 200
+        body = resp.json()
+        assert body["written"] == 1
+        assert body["git"]["ok"] is True
+
+    def test_concurrent_puts_serialize(self, vault_env):
+        """동시 2요청 — asyncio.Lock 직렬화로 파일·이력 정합성 유지"""
+        import asyncio
+        import httpx
+        from src.presentation.app import app as fastapi_app
+
+        async def run():
+            transport = httpx.ASGITransport(app=fastapi_app)
+            headers = {"x-api-key": "local-dev-only"}
+            async with httpx.AsyncClient(transport=transport, base_url="http://test") as c:
+                await asyncio.gather(
+                    c.put("/api/v1/assets/주식펀드", json={"rows": [{"name": "A", "value": 1}]}, headers=headers),
+                    c.put("/api/v1/assets/기타자산", json={"rows": [{"name": "B", "value": 2}]}, headers=headers),
+                )
+                hist = await c.get("/api/v1/assets/history")
+                return hist.json()
+
+        history = asyncio.run(run())
+        assert len(history) == 2  # 두 변형 모두 이력에 정확히 1행씩

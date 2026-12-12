@@ -21,13 +21,27 @@ const COLORS: Record<string, string> = {
 
 function handleResize() { chart?.resize() }
 
+function fmt(value: number): string {
+  const eok = Math.floor(value / 100_000_000)
+  const man = Math.round((value % 100_000_000) / 10_000)
+  if (eok > 0 && man > 0) return `${eok}억 ${man.toLocaleString('ko-KR')}만원`
+  if (eok > 0) return `${eok}억원`
+  return `${man.toLocaleString('ko-KR')}만원`
+}
+
 function render() {
   if (!chartRef.value) return
   if (!chart) chart = echarts.init(chartRef.value)
   chart.setOption({
-    tooltip: { formatter: '{b}: {c}' },
+    tooltip: {
+      formatter: (p: { name: string; value: number }) => `${p.name}: ${fmt(Number(p.value))}`,
+    },
     series: [{
       type: 'treemap', roam: false, nodeClick: false,
+      label: {
+        show: true,
+        formatter: (p: { name: string; value: number }) => `${p.name}\n${fmt(Number(p.value))}`,
+      },
       data: props.data.map(d => ({
         name: d.label, value: d.total, itemStyle: { color: COLORS[d.type] || '#999' },
       })),

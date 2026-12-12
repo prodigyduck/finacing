@@ -12,7 +12,7 @@
           label="가치(원)"
           type="number"
           density="compact"
-          hint="숫자만 입력 (예: 200000000)"
+          :hint="valueHint"
           persistent-hint
         />
         <v-text-field v-if="isLiability" v-model="form.interestRate" label="이자율(%)" placeholder="예: 3.2" density="compact" />
@@ -69,6 +69,19 @@ watch(
 )
 
 const isValid = computed(() => form.name.trim() !== '' && Number(valueText.value) >= 0 && valueText.value !== '')
+
+const valueHint = computed(() => {
+  const num = Number(valueText.value)
+  if (!valueText.value || !Number.isFinite(num) || num <= 0) {
+    return '숫자만 입력 (예: 200000000 = 2억원)'
+  }
+  const eok = Math.floor(num / 100_000_000)
+  const man = Math.round((num % 100_000_000) / 10_000)
+  if (eok > 0 && man > 0) return `= ${eok}억 ${man.toLocaleString('ko-KR')}만원`
+  if (eok > 0) return `= ${eok}억원`
+  if (man > 0) return `= ${man.toLocaleString('ko-KR')}만원`
+  return `= ${num.toLocaleString('ko-KR')}원`
+})
 
 function save() {
   emit('save', {

@@ -8,7 +8,7 @@ from src.domain.entities.account_record import AccountRecord
 from src.domain.entities.portfolio_snapshot import PortfolioSnapshot
 
 
-_PATTERN = re.compile(r"^(\d{1,2})\.(\d{1,2})\s+(\d+\.?\d*)\s*$")
+_PATTERN = re.compile(r"^\s*(\d{1,2})\.(\d{1,2})\s+(\d+\.?\d*)\s*$", re.MULTILINE)
 
 
 class LegacyParser:
@@ -16,7 +16,7 @@ class LegacyParser:
 
     def can_parse(self, text: str) -> bool:
         """레거시 형식인지 확인 (M.DD 금액 형식)"""
-        return bool(_PATTERN.search(text, multiline=True))
+        return bool(_PATTERN.search(text))
 
     def parse(self, text: str, year: int) -> List[PortfolioSnapshot]:
         """레거시 형식을 '전체 포트폴리오' 계좌로 변환"""

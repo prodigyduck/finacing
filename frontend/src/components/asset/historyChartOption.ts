@@ -19,7 +19,14 @@ const COLORS: Record<string, string> = {
 }
 
 function fmt(value: number): string {
-  return `${Math.round(value / 1_000_000).toLocaleString('ko-KR')}만원`
+  const abs = Math.abs(Math.round(value))
+  if (abs === 0) return '0원'
+  const sign = value < 0 ? '-' : ''
+  const eok = Math.floor(abs / 100_000_000)
+  const man = Math.round((abs % 100_000_000) / 10_000)
+  if (eok > 0 && man > 0) return `${sign}${eok}억 ${man.toLocaleString('ko-KR')}만원`
+  if (eok > 0) return `${sign}${eok}억원`
+  return `${sign}${man.toLocaleString('ko-KR')}만원`
 }
 
 /** 변동 이력 → echarts 옵션. summary: 총자산·순자산 라인, byType: 유형별 스택 영역 */

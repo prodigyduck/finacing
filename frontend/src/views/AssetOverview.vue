@@ -36,7 +36,6 @@
           <AssetTreemapChart :data="byType" />
         </v-col>
       </v-row>
-      <NetWorthTrendChart />
       <AssetHistoryChart class="mb-6" :history="history" />
 
       <v-alert
@@ -87,7 +86,6 @@ import { buildSnapshot, type AssetSnapshot } from '@/domain/AssetSnapshot'
 import AssetSummaryCards from '@/components/asset/AssetSummaryCards.vue'
 import AssetDonutChart from '@/components/asset/AssetDonutChart.vue'
 import AssetTreemapChart from '@/components/asset/AssetTreemapChart.vue'
-import NetWorthTrendChart from '@/components/asset/NetWorthTrendChart.vue'
 import AssetHistoryChart from '@/components/asset/AssetHistoryChart.vue'
 import AssetDetailTable from '@/components/asset/AssetDetailTable.vue'
 import type { DetailGroup } from '@/components/asset/AssetDetailTable.vue'

@@ -46,9 +46,12 @@
                   <td v-if="group.isLiability" />
                 </tr>
                 <tr v-for="row in inst.rows" :key="row.name">
-                  <td>{{ row.name }}</td>
+                  <td class="font-weight-medium">{{ row.name }}</td>
                   <td>{{ row.institution || '-' }}</td>
-                  <td class="text-right">{{ row.value.toLocaleString('ko-KR') }}</td>
+                  <td class="text-right">
+                    <span class="font-weight-medium">{{ formatManwon(row.value) }}</span>
+                    <span class="text-caption text-medium-emphasis ml-1">({{ row.value.toLocaleString('ko-KR') }})</span>
+                  </td>
                   <td v-if="group.isLiability" class="text-right">{{ row.interestRate || '-' }}</td>
                   <td class="text-truncate" style="max-width: 260px" :title="row.note || ''">{{ row.note || '' }}</td>
                   <td class="text-right" style="white-space: nowrap">
@@ -126,7 +129,15 @@ const emit = defineEmits<{
 }>()
 
 function formatManwon(value: number): string {
-  return `${Math.round(value / 1_000_000).toLocaleString('ko-KR')}만원`
+  const sign = value < 0 ? '-' : ''
+  const abs = Math.abs(Math.round(value))
+  if (abs === 0) return '0만원'
+  const eok = Math.floor(abs / 100_000_000)
+  const man = Math.round((abs % 100_000_000) / 10_000)
+  if (eok > 0 && man > 0) return `${sign}${eok}억 ${man.toLocaleString('ko-KR')}만원`
+  if (eok > 0) return `${sign}${eok}억원`
+  if (man > 0) return `${sign}${man.toLocaleString('ko-KR')}만원`
+  return `${sign}${abs.toLocaleString('ko-KR')}원`
 }
 
 const openPanels = ref<string[]>([])

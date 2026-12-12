@@ -91,7 +91,10 @@ app.add_middleware(
         # 상여계산기(sallary, Vite dev/preview)에서의 호출 허용
         "http://localhost:5173", "http://127.0.0.1:5173",
         "http://localhost:4173", "http://127.0.0.1:4173",
+        "http://100.100.153.74:5173", "http://100.100.153.74:4173",
+        "http://192.168.0.92:5173", "http://192.168.0.92:4173",
     ],
+    allow_origin_regex=r"^https?://(localhost|127\.0\.0\.1|100\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|prodigyduck[^:/]*)(:\d+)?$",
     allow_credentials=False,
     allow_methods=["GET", "POST", "PUT"],
     allow_headers=["*"],
@@ -212,6 +215,43 @@ async def sync_vault():
         ) from e
 
 
+def _resolve_investment_filepath() -> Path:
+    resolve_fn = getattr(parser, "resolve_filepath", None)
+    if callable(resolve_fn):
+        return resolve_fn()
+    return parser.vault_path / parser.investment_file
+
+
+def _build_account_history(snapshots: list) -> Optional[dict]:
+    """계좌별 스냅샷(삼성/키움/토스 등)에서 계좌별 추이 시계열 데이터 생성"""
+    multi_snapshots = [
+        s for s in snapshots
+        if not (len(s.accounts) == 1 and s.accounts[0].account_name == "총계좌")
+    ]
+    if not multi_snapshots:
+        return None
+    multi_snapshots.sort(key=lambda s: s.date)
+    account_names: list[str] = []
+    for s in multi_snapshots:
+        for acc in s.accounts:
+            if acc.account_name not in account_names:
+                account_names.append(acc.account_name)
+    colors = ["#3b82f6", "#10b981", "#8b5cf6", "#f59e0b", "#ef4444"]
+    dates = [s.date.isoformat() for s in multi_snapshots]
+    series = []
+    for idx, name in enumerate(account_names):
+        data = []
+        for s in multi_snapshots:
+            rec = s.get_account_record(name)
+            data.append(float(rec.total_amount_억) if rec else 0.0)
+        series.append({
+            "name": name,
+            "data": data,
+            "color": colors[idx % len(colors)],
+        })
+    return {"dates": dates, "series": series}
+
+
 @app.get("/api/v1/history")
 async def get_history(year: Optional[int] = None, account: Optional[str] = None):
     try:
@@ -220,6 +260,27 @@ async def get_history(year: Optional[int] = None, account: Optional[str] = None)
         # Parse with HybridParser (supports both simple and compound formats)
         history = parser.parse(year=year)
         base_result = analyze_use_case.execute(history)
+
+        # 계좌별 분석 (복합 형식 M.DD a + b + c 또는 ### 계좌: 섹션이 있을 때)
+        try:
+            filepath = _resolve_investment_filepath()
+            if filepath.exists():
+                from src.infrastructure.parsers.account_parser import AccountParser
+
+                text = filepath.read_text(encoding="utf-8")
+                acc_parser = AccountParser()
+                if acc_parser.can_parse(text):
+                    snapshots = acc_parser.parse(text, year or datetime.date.today().year)
+                    if snapshots:
+                        latest_snap = max(snapshots, key=lambda s: s.date)
+                        if not (len(latest_snap.accounts) == 1 and latest_snap.accounts[0].account_name == "총계좌"):
+                            account_data = AnalyzeAccounts().execute(latest_snap)
+                            base_result.update(account_data)
+                            acc_hist = _build_account_history(snapshots)
+                            if acc_hist:
+                                base_result["account_history"] = acc_hist
+        except Exception as acc_err:
+            logger.warning("Account breakdown enrichment skipped: %s", acc_err)
 
         return base_result
 
@@ -289,7 +350,7 @@ async def save_account_data(
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Invalid API key")
 
     try:
-        file_path = parser.vault_path / parser.investment_file
+        file_path = _resolve_investment_filepath()
         current_content = file_path.read_text(encoding="utf-8")
         lines = current_content.splitlines()
 
@@ -355,7 +416,7 @@ async def save_account_data(
 async def get_account_data(date: str = Query(..., description="날짜 (YYYY-MM-DD)")):
     """특정 날짜의 계좌 데이터 조회"""
     try:
-        file_path = parser.vault_path / parser.investment_file
+        file_path = _resolve_investment_filepath()
         content = file_path.read_text(encoding="utf-8")
 
         # 해당 날짜의 계좌 데이터 찾기

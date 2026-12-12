@@ -640,3 +640,163 @@ Fast-forward
 2026-06-16 23:07:33,449 INFO src.infrastructure.parsers.hybrid_parser Obsidian git pull: Already up to date.
 2026-06-16 23:09:44,701 INFO src.infrastructure.parsers.hybrid_parser Obsidian git pull: Already up to date.
 2026-06-16 23:09:44,701 INFO src.infrastructure.parsers.hybrid_parser Obsidian git pull: Already up to date.
+2026-06-25 21:12:36,338 INFO src.infrastructure.parsers.hybrid_parser Obsidian git pull: Updating d8b5bc3..32fa506
+Fast-forward
+ "\354\227\205\353\254\264/4\354\233\22419\354\235\274.md"     | 10 ----------
+ .../\353\202\264 \354\240\225\353\263\264.md"                 |  3 +++
+ "\354\234\204\353\241\234.md"                                 |  1 +
+ "\355\210\254\354\236\220/\355\210\254\354\236\220.md"        | 11 ++++++++++-
+ 4 files changed, 14 insertions(+), 11 deletions(-)
+ delete mode 100644 "\354\227\205\353\254\264/4\354\233\22419\354\235\274.md"
+ create mode 100644 "\354\227\205\353\254\264/\353\202\264 \354\240\225\353\263\264.md"
+ create mode 100644 "\354\234\204\353\241\234.md"
+2026-06-25 21:12:36,338 INFO src.infrastructure.parsers.hybrid_parser Obsidian git pull: Updating d8b5bc3..32fa506
+Fast-forward
+ "\354\227\205\353\254\264/4\354\233\22419\354\235\274.md"     | 10 ----------
+ .../\353\202\264 \354\240\225\353\263\264.md"                 |  3 +++
+ "\354\234\204\353\241\234.md"                                 |  1 +
+ "\355\210\254\354\236\220/\355\210\254\354\236\220.md"        | 11 ++++++++++-
+ 4 files changed, 14 insertions(+), 11 deletions(-)
+ delete mode 100644 "\354\227\205\353\254\264/4\354\233\22419\354\235\274.md"
+ create mode 100644 "\354\227\205\353\254\264/\353\202\264 \354\240\225\353\263\264.md"
+ create mode 100644 "\354\234\204\353\241\234.md"
+2026-06-25 21:13:26,197 INFO src.infrastructure.parsers.hybrid_parser Obsidian git pull: Already up to date.
+2026-06-25 21:13:26,197 INFO src.infrastructure.parsers.hybrid_parser Obsidian git pull: Already up to date.
+2026-06-25 21:13:44,944 INFO src.infrastructure.parsers.hybrid_parser Obsidian git pull: Already up to date.
+2026-06-25 21:13:44,944 INFO src.infrastructure.parsers.hybrid_parser Obsidian git pull: Already up to date.
+2026-06-25 21:13:58,937 INFO src.infrastructure.parsers.hybrid_parser Obsidian git pull: Already up to date.
+2026-06-25 21:13:58,937 INFO src.infrastructure.parsers.hybrid_parser Obsidian git pull: Already up to date.
+2026-06-29 07:25:12,330 INFO src.infrastructure.parsers.hybrid_parser Obsidian git pull: Updating 32fa506..43f5851
+Fast-forward
+ "\354\203\210\353\247\210\354\235\204.md"              | 0
+ "\355\210\254\354\236\220/\355\210\254\354\236\220.md" | 2 ++
+ 2 files changed, 2 insertions(+)
+ create mode 100644 "\354\203\210\353\247\210\354\235\204.md"
+2026-06-29 07:25:12,330 INFO src.infrastructure.parsers.hybrid_parser Obsidian git pull: Updating 32fa506..43f5851
+Fast-forward
+ "\354\203\210\353\247\210\354\235\204.md"              | 0
+ "\355\210\254\354\236\220/\355\210\254\354\236\220.md" | 2 ++
+ 2 files changed, 2 insertions(+)
+ create mode 100644 "\354\203\210\353\247\210\354\235\204.md"
+2026-06-29 07:25:16,644 INFO src.infrastructure.parsers.hybrid_parser Obsidian git pull: Already up to date.
+2026-06-29 07:25:16,644 INFO src.infrastructure.parsers.hybrid_parser Obsidian git pull: Already up to date.
+2026-06-29 07:25:45,636 INFO src.infrastructure.parsers.hybrid_parser Obsidian git pull: Updating 43f5851..5ebe9f6
+Fast-forward
+ "\355\210\254\354\236\220/\355\210\254\354\236\220.md" | 2 ++
+ 1 file changed, 2 insertions(+)
+2026-06-29 07:25:45,636 INFO src.infrastructure.parsers.hybrid_parser Obsidian git pull: Updating 43f5851..5ebe9f6
+Fast-forward
+ "\355\210\254\354\236\220/\355\210\254\354\236\220.md" | 2 ++
+ 1 file changed, 2 insertions(+)
+2026-06-29 07:27:28,247 INFO src.infrastructure.parsers.hybrid_parser Obsidian git pull: Already up to date.
+2026-06-29 07:27:28,247 INFO src.infrastructure.parsers.hybrid_parser Obsidian git pull: Already up to date.
+2026-07-04 18:13:02,707 INFO src.infrastructure.parsers.hybrid_parser Obsidian git pull: Already up to date.
+2026-07-04 18:13:02,707 INFO src.infrastructure.parsers.hybrid_parser Obsidian git pull: Already up to date.
+2026-07-04 18:13:57,812 INFO src.infrastructure.parsers.hybrid_parser Obsidian git pull: Already up to date.
+2026-07-04 18:13:57,812 INFO src.infrastructure.parsers.hybrid_parser Obsidian git pull: Already up to date.
+2026-07-08 09:36:45,345 INFO src.infrastructure.parsers.hybrid_parser Obsidian git pull: Updating 5ebe9f6..f304044
+Fast-forward
+ .obsidian/workspace.json                           | 39 +++++++++----
+ ...225\231\354\212\265\352\263\204\355\232\215.md" | 65 ++++++++++++++++++++++
+ .../\355\210\254\354\236\220.md"                   | 12 +++-
+ 3 files changed, 103 insertions(+), 13 deletions(-)
+ create mode 100644 "OPIC \355\225\231\354\212\265\352\263\204\355\232\215.md"
+2026-07-08 09:36:45,345 INFO src.infrastructure.parsers.hybrid_parser Obsidian git pull: Updating 5ebe9f6..f304044
+Fast-forward
+ .obsidian/workspace.json                           | 39 +++++++++----
+ ...225\231\354\212\265\352\263\204\355\232\215.md" | 65 ++++++++++++++++++++++
+ .../\355\210\254\354\236\220.md"                   | 12 +++-
+ 3 files changed, 103 insertions(+), 13 deletions(-)
+ create mode 100644 "OPIC \355\225\231\354\212\265\352\263\204\355\232\215.md"
+2026-07-08 09:36:56,556 INFO src.infrastructure.parsers.hybrid_parser Obsidian git pull: Already up to date.
+2026-07-08 09:36:56,556 INFO src.infrastructure.parsers.hybrid_parser Obsidian git pull: Already up to date.
+2026-07-08 09:36:59,380 INFO src.infrastructure.parsers.hybrid_parser Obsidian git pull: Already up to date.
+2026-07-08 09:36:59,380 INFO src.infrastructure.parsers.hybrid_parser Obsidian git pull: Already up to date.
+2026-07-08 09:37:00,424 INFO src.infrastructure.parsers.hybrid_parser Obsidian git pull: Already up to date.
+2026-07-08 09:37:00,424 INFO src.infrastructure.parsers.hybrid_parser Obsidian git pull: Already up to date.
+2026-10-18 17:42:33,642 INFO src.infrastructure.parsers.hybrid_parser Obsidian git pull: Updating 1dcfcd2..f99b690
+2026-10-18 17:42:33,642 INFO src.infrastructure.parsers.hybrid_parser Obsidian git pull: Updating 1dcfcd2..f99b690
+2026-10-22 13:36:24,378 INFO src.infrastructure.parsers.hybrid_parser Obsidian git pull: Updating 1dcfcd2..f99b690
+2026-10-22 13:36:24,378 INFO src.infrastructure.parsers.hybrid_parser Obsidian git pull: Updating 1dcfcd2..f99b690
+2026-10-24 19:08:51,393 INFO src.infrastructure.parsers.hybrid_parser Obsidian git pull: Updating 1dcfcd2..91a2d3d
+2026-10-24 19:08:51,393 INFO src.infrastructure.parsers.hybrid_parser Obsidian git pull: Updating 1dcfcd2..91a2d3d
+2026-10-24 19:23:00,403 INFO src.infrastructure.parsers.hybrid_parser Obsidian git pull: Updating 1dcfcd2..91a2d3d
+2026-10-24 19:23:00,403 INFO src.infrastructure.parsers.hybrid_parser Obsidian git pull: Updating 1dcfcd2..91a2d3d
+2026-10-24 19:23:07,091 INFO src.infrastructure.parsers.hybrid_parser Obsidian git pull: Updating 1dcfcd2..91a2d3d
+2026-10-24 19:23:07,091 INFO src.infrastructure.parsers.hybrid_parser Obsidian git pull: Updating 1dcfcd2..91a2d3d
+2026-10-24 19:23:50,560 INFO src.infrastructure.parsers.hybrid_parser Obsidian git pull: Updating 1dcfcd2..91a2d3d
+2026-10-24 19:23:50,560 INFO src.infrastructure.parsers.hybrid_parser Obsidian git pull: Updating 1dcfcd2..91a2d3d
+2026-10-24 19:24:40,532 INFO src.infrastructure.parsers.hybrid_parser Obsidian git pull: Updating 1dcfcd2..91a2d3d
+2026-10-24 19:24:40,532 INFO src.infrastructure.parsers.hybrid_parser Obsidian git pull: Updating 1dcfcd2..91a2d3d
+2026-10-24 19:29:21,326 INFO src.infrastructure.parsers.hybrid_parser Obsidian git pull: Updating 1dcfcd2..91a2d3d
+2026-10-24 19:29:21,326 INFO src.infrastructure.parsers.hybrid_parser Obsidian git pull: Updating 1dcfcd2..91a2d3d
+2026-10-24 19:29:31,361 INFO src.infrastructure.parsers.hybrid_parser Obsidian git pull: Updating 1dcfcd2..91a2d3d
+2026-10-24 19:29:31,361 INFO src.infrastructure.parsers.hybrid_parser Obsidian git pull: Updating 1dcfcd2..91a2d3d
+2026-10-24 19:32:04,261 INFO src.infrastructure.parsers.hybrid_parser Obsidian git pull: Updating 1dcfcd2..91a2d3d
+2026-10-24 19:32:04,261 INFO src.infrastructure.parsers.hybrid_parser Obsidian git pull: Updating 1dcfcd2..91a2d3d
+2026-10-24 19:40:35,132 INFO src.infrastructure.parsers.hybrid_parser Obsidian git pull: Updating 1dcfcd2..91a2d3d
+2026-10-24 19:40:35,132 INFO src.infrastructure.parsers.hybrid_parser Obsidian git pull: Updating 1dcfcd2..91a2d3d
+2026-10-24 19:40:59,903 INFO src.infrastructure.parsers.hybrid_parser Obsidian git pull: Updating 1dcfcd2..91a2d3d
+2026-10-24 19:40:59,903 INFO src.infrastructure.parsers.hybrid_parser Obsidian git pull: Updating 1dcfcd2..91a2d3d
+2026-10-24 19:41:32,745 INFO src.infrastructure.parsers.hybrid_parser Obsidian git pull: Updating 1dcfcd2..91a2d3d
+2026-10-24 19:41:32,745 INFO src.infrastructure.parsers.hybrid_parser Obsidian git pull: Updating 1dcfcd2..91a2d3d
+2026-10-24 20:06:53,600 INFO src.infrastructure.parsers.expected_asset_writer 예상 자산 2건 upsert: /Users/prodigyduck/git/obsidian/투자/자산/기타자산.md
+2026-10-24 20:06:53,600 INFO src.infrastructure.parsers.expected_asset_writer 예상 자산 2건 upsert: /Users/prodigyduck/git/obsidian/투자/자산/기타자산.md
+2026-10-24 20:09:47,596 INFO src.infrastructure.parsers.expected_asset_writer 예상 자산 2건 upsert: /Users/prodigyduck/git/obsidian/투자/자산/기타자산.md
+2026-10-24 20:09:47,596 INFO src.infrastructure.parsers.expected_asset_writer 예상 자산 2건 upsert: /Users/prodigyduck/git/obsidian/투자/자산/기타자산.md
+2026-10-24 20:10:10,937 INFO src.infrastructure.parsers.hybrid_parser Obsidian git pull: Updating 1dcfcd2..91a2d3d
+2026-10-24 20:10:10,937 INFO src.infrastructure.parsers.hybrid_parser Obsidian git pull: Updating 1dcfcd2..91a2d3d
+2026-10-24 20:11:31,765 INFO src.infrastructure.parsers.hybrid_parser Obsidian git pull: Updating 1dcfcd2..91a2d3d
+2026-10-24 20:11:31,765 INFO src.infrastructure.parsers.hybrid_parser Obsidian git pull: Updating 1dcfcd2..91a2d3d
+2026-11-01 09:46:17,684 INFO src.infrastructure.parsers.hybrid_parser Obsidian git pull: Updating 1dcfcd2..91a2d3d
+2026-11-01 09:46:17,684 INFO src.infrastructure.parsers.hybrid_parser Obsidian git pull: Updating 1dcfcd2..91a2d3d
+2026-11-01 09:49:04,006 INFO src.infrastructure.parsers.hybrid_parser Obsidian git pull: Updating 1dcfcd2..91a2d3d
+2026-11-01 09:49:04,006 INFO src.infrastructure.parsers.hybrid_parser Obsidian git pull: Updating 1dcfcd2..91a2d3d
+2026-11-01 09:49:10,136 INFO src.infrastructure.parsers.hybrid_parser Obsidian git pull: Updating 1dcfcd2..91a2d3d
+2026-11-01 09:49:10,136 INFO src.infrastructure.parsers.hybrid_parser Obsidian git pull: Updating 1dcfcd2..91a2d3d
+2026-11-01 09:49:39,693 INFO src.infrastructure.parsers.expected_asset_writer 예상 자산 2건 upsert: /Users/prodigyduck/git/obsidian/투자/자산/기타자산.md
+2026-11-01 09:49:39,693 INFO src.infrastructure.parsers.expected_asset_writer 예상 자산 2건 upsert: /Users/prodigyduck/git/obsidian/투자/자산/기타자산.md
+2026-11-01 11:00:43,837 INFO src.infrastructure.parsers.hybrid_parser Obsidian git pull: Updating 1dcfcd2..91a2d3d
+2026-11-01 11:00:43,837 INFO src.infrastructure.parsers.hybrid_parser Obsidian git pull: Updating 1dcfcd2..91a2d3d
+2026-11-01 11:23:28,531 INFO src.infrastructure.parsers.hybrid_parser Obsidian git pull: Already up to date.
+2026-11-01 11:23:28,531 INFO src.infrastructure.parsers.hybrid_parser Obsidian git pull: Already up to date.
+2026-11-01 11:40:54,525 INFO src.infrastructure.parsers.markdown_table_writer 마크다운 테이블 1행 upsert: /Users/prodigyduck/git/obsidian/투자/자산/기타자산.md
+2026-11-01 11:40:54,525 INFO src.infrastructure.parsers.markdown_table_writer 마크다운 테이블 1행 upsert: /Users/prodigyduck/git/obsidian/투자/자산/기타자산.md
+2026-11-01 11:40:54,530 INFO src.infrastructure.parsers.snapshot_history 변동 이력 기록: /Users/prodigyduck/git/obsidian/투자/자산/이력.jsonl (기타자산)
+2026-11-01 11:40:54,530 INFO src.infrastructure.parsers.snapshot_history 변동 이력 기록: /Users/prodigyduck/git/obsidian/투자/자산/이력.jsonl (기타자산)
+2026-11-01 11:41:49,438 INFO src.infrastructure.parsers.markdown_table_writer 마크다운 테이블 행 삭제: E2E 테스트 행 (/Users/prodigyduck/git/obsidian/투자/자산/기타자산.md)
+2026-11-01 11:41:49,438 INFO src.infrastructure.parsers.markdown_table_writer 마크다운 테이블 행 삭제: E2E 테스트 행 (/Users/prodigyduck/git/obsidian/투자/자산/기타자산.md)
+2026-11-01 11:41:49,441 INFO src.infrastructure.parsers.snapshot_history 변동 이력 기록: /Users/prodigyduck/git/obsidian/투자/자산/이력.jsonl (기타자산)
+2026-11-01 11:41:49,441 INFO src.infrastructure.parsers.snapshot_history 변동 이력 기록: /Users/prodigyduck/git/obsidian/투자/자산/이력.jsonl (기타자산)
+2026-11-01 11:44:29,432 INFO src.infrastructure.parsers.hybrid_parser Obsidian git pull: Already up to date.
+2026-11-01 11:44:29,432 INFO src.infrastructure.parsers.hybrid_parser Obsidian git pull: Already up to date.
+2026-11-01 11:48:39,822 INFO src.infrastructure.parsers.hybrid_parser Obsidian git pull: Already up to date.
+2026-11-01 11:48:39,822 INFO src.infrastructure.parsers.hybrid_parser Obsidian git pull: Already up to date.
+2026-11-01 12:14:14,621 INFO src.infrastructure.parsers.hybrid_parser Obsidian git pull: Already up to date.
+2026-11-01 12:14:14,621 INFO src.infrastructure.parsers.hybrid_parser Obsidian git pull: Already up to date.
+2026-11-01 12:16:14,297 INFO src.infrastructure.parsers.hybrid_parser Obsidian git pull: Already up to date.
+2026-11-01 12:16:14,297 INFO src.infrastructure.parsers.hybrid_parser Obsidian git pull: Already up to date.
+2026-11-01 12:22:48,818 INFO src.infrastructure.parsers.hybrid_parser Obsidian git pull: Already up to date.
+2026-11-01 12:22:48,818 INFO src.infrastructure.parsers.hybrid_parser Obsidian git pull: Already up to date.
+2026-11-01 12:24:41,167 INFO src.infrastructure.parsers.hybrid_parser Obsidian git pull: Already up to date.
+2026-11-01 12:24:41,167 INFO src.infrastructure.parsers.hybrid_parser Obsidian git pull: Already up to date.
+2026-11-14 21:33:41,649 INFO src.infrastructure.parsers.hybrid_parser Obsidian git pull: Already up to date.
+2026-11-14 21:33:41,649 INFO src.infrastructure.parsers.hybrid_parser Obsidian git pull: Already up to date.
+2026-11-14 21:35:04,956 INFO src.infrastructure.parsers.markdown_table_writer 마크다운 테이블 1행 upsert: /Users/prodigyduck/git/obsidian/투자/자산/주식펀드.md
+2026-11-14 21:35:04,956 INFO src.infrastructure.parsers.markdown_table_writer 마크다운 테이블 1행 upsert: /Users/prodigyduck/git/obsidian/투자/자산/주식펀드.md
+2026-11-14 21:35:04,960 INFO src.infrastructure.parsers.snapshot_history 변동 이력 기록: /Users/prodigyduck/git/obsidian/투자/자산/이력.jsonl (주식펀드)
+2026-11-14 21:35:04,960 INFO src.infrastructure.parsers.snapshot_history 변동 이력 기록: /Users/prodigyduck/git/obsidian/투자/자산/이력.jsonl (주식펀드)
+2026-11-14 21:35:24,366 INFO src.infrastructure.parsers.markdown_table_writer 마크다운 테이블 1행 upsert: /Users/prodigyduck/git/obsidian/투자/자산/주식펀드.md
+2026-11-14 21:35:24,366 INFO src.infrastructure.parsers.markdown_table_writer 마크다운 테이블 1행 upsert: /Users/prodigyduck/git/obsidian/투자/자산/주식펀드.md
+2026-11-14 21:35:24,368 INFO src.infrastructure.parsers.snapshot_history 변동 이력 기록: /Users/prodigyduck/git/obsidian/투자/자산/이력.jsonl (주식펀드)
+2026-11-14 21:35:24,368 INFO src.infrastructure.parsers.snapshot_history 변동 이력 기록: /Users/prodigyduck/git/obsidian/투자/자산/이력.jsonl (주식펀드)
+2026-11-14 21:35:47,857 INFO src.infrastructure.parsers.markdown_table_writer 마크다운 테이블 1행 upsert: /Users/prodigyduck/git/obsidian/투자/자산/주식펀드.md
+2026-11-14 21:35:47,857 INFO src.infrastructure.parsers.markdown_table_writer 마크다운 테이블 1행 upsert: /Users/prodigyduck/git/obsidian/투자/자산/주식펀드.md
+2026-11-14 21:35:47,859 INFO src.infrastructure.parsers.snapshot_history 변동 이력 기록: /Users/prodigyduck/git/obsidian/투자/자산/이력.jsonl (주식펀드)
+2026-11-14 21:35:47,859 INFO src.infrastructure.parsers.snapshot_history 변동 이력 기록: /Users/prodigyduck/git/obsidian/투자/자산/이력.jsonl (주식펀드)
+2026-11-14 21:43:37,667 INFO src.infrastructure.parsers.hybrid_parser Obsidian git pull: Already up to date.
+2026-11-14 21:43:37,667 INFO src.infrastructure.parsers.hybrid_parser Obsidian git pull: Already up to date.
+2026-11-29 11:47:18,078 INFO src.infrastructure.parsers.markdown_table_writer 마크다운 테이블 2행 upsert: /Users/prodigyduck/git/obsidian/투자/자산/기타자산.md
+2026-11-29 11:47:18,078 INFO src.infrastructure.parsers.markdown_table_writer 마크다운 테이블 2행 upsert: /Users/prodigyduck/git/obsidian/투자/자산/기타자산.md
+2026-11-29 11:47:18,089 INFO src.infrastructure.parsers.snapshot_history 변동 이력 기록: /Users/prodigyduck/git/obsidian/투자/자산/이력.jsonl (기타자산)
+2026-11-29 11:47:18,089 INFO src.infrastructure.parsers.snapshot_history 변동 이력 기록: /Users/prodigyduck/git/obsidian/투자/자산/이력.jsonl (기타자산)

@@ -5,10 +5,16 @@
       <div class="text-h6 text-medium-emphasis mb-8">
         회원가입 없이, 내 데이터는 내 기기에. 무료 개인 자산 관리.
       </div>
-      <v-btn color="primary" variant="flat" size="large" to="/onboarding">
-        시작하기
-        <v-icon end>mdi-arrow-right</v-icon>
-      </v-btn>
+      <div class="d-flex justify-center ga-3 flex-wrap">
+        <v-btn color="primary" variant="flat" size="large" to="/assets">
+          통합 자산 보기
+          <v-icon end>mdi-wallet-outline</v-icon>
+        </v-btn>
+        <v-btn color="primary" variant="outlined" size="large" to="/dashboard">
+          포트폴리오 대시보드
+          <v-icon end>mdi-chart-line</v-icon>
+        </v-btn>
+      </div>
     </div>
 
     <v-row dense class="mt-6">

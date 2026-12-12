@@ -98,9 +98,9 @@ describe('AssetDetailTable', () => {
         fileKey: '주식펀드',
         label: '주식/펀드',
         rows: [
-          { name: 'A', institution: '키움증권', value: 100 },
-          { name: 'B', institution: '키움증권', value: 200 },
-          { name: 'C', institution: '미래에셋', value: 50 },
+          { name: 'A', institution: '키움증권', value: 100_000_000 },
+          { name: 'B', institution: '키움증권', value: 200_000_000 },
+          { name: 'C', institution: '미래에셋', value: 50_000_000 },
         ],
       },
     ]
@@ -110,6 +110,7 @@ describe('AssetDetailTable', () => {
     })
     const text = wrapper.text()
     expect(text).toContain('키움증권 소계')
+    expect(text).toContain('3억원')
     expect(text).not.toContain('미래에셋 소계')
   })
 })

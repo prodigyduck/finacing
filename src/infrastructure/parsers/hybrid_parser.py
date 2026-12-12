@@ -33,6 +33,16 @@ class HybridParser:
         # 복합 형식: M.DD amount1 + amount2 + ...
         self.compound_pattern = re.compile(r'^(\d{1,2})\.(\d{1,2})\s+(.+)$')
 
+    def resolve_filepath(self) -> Path:
+        """투자 마크다운 파일 경로 탐색 (기본 경로 우선, PARA 구조 2-Areas/투자/투자.md 폴백)"""
+        primary = self.vault_path / self.investment_file
+        if primary.exists():
+            return primary
+        fallback = self.vault_path / "2-Areas" / self.investment_file
+        if fallback.exists():
+            return fallback
+        return primary
+
     def pull(self) -> str:
         """git pull on the Obsidian vault to get latest changes."""
         try:
@@ -55,7 +65,7 @@ class HybridParser:
 
         Automatically detects and handles both simple and compound formats.
         """
-        filepath = self.vault_path / self.investment_file
+        filepath = self.resolve_filepath()
         if not filepath.exists():
             raise FileNotFoundError(f"투자 파일을 찾을 수 없습니다: {filepath}")
 
@@ -114,7 +124,7 @@ class HybridParser:
 
     def read_raw(self, year: Optional[int] = None) -> dict:
         """Read raw investment data as structured records with preserved frontmatter."""
-        filepath = self.vault_path / self.investment_file
+        filepath = self.resolve_filepath()
         if not filepath.exists():
             raise FileNotFoundError(f"투자 파일을 찾을 수 없습니다: {filepath}")
 
@@ -175,7 +185,7 @@ class HybridParser:
         for month, day, amount in validated:
             lines.append(f"{month}.{day} {amount}")
 
-        filepath = self.vault_path / self.investment_file
+        filepath = self.resolve_filepath()
         filepath.write_text("\n".join(lines) + "\n", encoding="utf-8")
         logger.info(f"Wrote {len(validated)} records to {filepath}")
 
@@ -191,8 +201,10 @@ class HybridParser:
     def commit(self, message: str) -> Optional[str]:
         """Git add + commit the investment file in the vault."""
         try:
+            filepath = self.resolve_filepath()
+            rel_path = str(filepath.relative_to(self.vault_path))
             subprocess.run(
-                ["git", "add", self.investment_file],
+                ["git", "add", rel_path],
                 cwd=str(self.vault_path),
                 capture_output=True,
                 text=True,

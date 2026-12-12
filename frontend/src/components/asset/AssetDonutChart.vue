@@ -21,11 +21,23 @@ const COLORS: Record<string, string> = {
 
 function handleResize() { chart?.resize() }
 
+function fmt(value: number): string {
+  const eok = Math.floor(value / 100_000_000)
+  const man = Math.round((value % 100_000_000) / 10_000)
+  if (eok > 0 && man > 0) return `${eok}억 ${man.toLocaleString('ko-KR')}만원`
+  if (eok > 0) return `${eok}억원`
+  return `${man.toLocaleString('ko-KR')}만원`
+}
+
 function render() {
   if (!chartRef.value) return
   if (!chart) chart = echarts.init(chartRef.value)
   chart.setOption({
-    tooltip: { trigger: 'item', formatter: '{b}: {d}%' },
+    tooltip: {
+      trigger: 'item',
+      formatter: (p: { name: string; value: number; percent: number }) =>
+        `${p.name}: ${fmt(Number(p.value))} (${p.percent}%)`,
+    },
     legend: { bottom: 0, textStyle: { fontSize: 11 } },
     series: [{
       type: 'pie', radius: ['45%', '70%'], avoidLabelOverlap: true,

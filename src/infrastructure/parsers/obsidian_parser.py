@@ -43,8 +43,17 @@ class ObsidianParser:
             logger.warning(f"Obsidian git pull failed: {e}")
             return str(e)
 
+    def resolve_filepath(self) -> Path:
+        primary = self.vault_path / self.investment_file
+        if primary.exists():
+            return primary
+        fallback = self.vault_path / "2-Areas" / self.investment_file
+        if fallback.exists():
+            return fallback
+        return primary
+
     def parse(self, year: Optional[int] = None) -> PortfolioHistory:
-        filepath = self.vault_path / self.investment_file
+        filepath = self.resolve_filepath()
         if not filepath.exists():
             raise FileNotFoundError(f"투자 파일을 찾을 수 없습니다: {filepath}")
 
@@ -54,7 +63,7 @@ class ObsidianParser:
 
     def read_raw(self, year: Optional[int] = None) -> dict:
         """Read raw investment data as structured records with preserved frontmatter."""
-        filepath = self.vault_path / self.investment_file
+        filepath = self.resolve_filepath()
         if not filepath.exists():
             raise FileNotFoundError(f"투자 파일을 찾을 수 없습니다: {filepath}")
 
@@ -103,15 +112,17 @@ class ObsidianParser:
         for month, day, amount in validated:
             lines.append(f"{month}.{day} {amount}")
 
-        filepath = self.vault_path / self.investment_file
+        filepath = self.resolve_filepath()
         filepath.write_text("\n".join(lines) + "\n", encoding="utf-8")
         logger.info(f"Wrote {len(validated)} records to {filepath}")
 
     def commit(self, message: str) -> Optional[str]:
         """Git add + commit the investment file in the vault. Returns short hash or None."""
         try:
+            filepath = self.resolve_filepath()
+            rel_path = str(filepath.relative_to(self.vault_path))
             subprocess.run(
-                ["git", "add", self.investment_file],
+                ["git", "add", rel_path],
                 cwd=str(self.vault_path),
                 capture_output=True,
                 text=True,

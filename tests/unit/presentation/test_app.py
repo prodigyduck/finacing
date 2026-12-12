@@ -30,8 +30,9 @@ class TestHealthEndpoint:
 
 
 class TestRootEndpoint:
-    def test_root_returns_info(self, client):
-        resp = client.get("/")
+    def test_root_returns_info(self, client, tmp_path):
+        with patch("src.presentation.app.DIST_DIR", tmp_path / "nonexistent"):
+            resp = client.get("/")
         assert resp.status_code == 200
         data = resp.json()
         assert data["version"] == "2.0.0"
